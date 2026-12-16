@@ -1,0 +1,5 @@
+你的域名 {
+    handle /pickup/* {
+        reverse_proxy 127.0.0.1:3104
+    }
+}

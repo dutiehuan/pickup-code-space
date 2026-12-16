@@ -1,0 +1,12 @@
+[Unit]
+Description=Pickup code relay
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/你的用户名/pickup-relay/relay.py
+Restart=always
+RestartSec=3
+User=你的用户名
+
+[Install]
+WantedBy=multi-user.target
