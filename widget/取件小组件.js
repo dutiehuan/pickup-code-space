@@ -27,7 +27,14 @@ function loadJSONKey(k, fallback) {
 }
 let items = loadJSONKey(CACHE_KEY, null);
 let pending = loadJSONKey(PENDING_KEY, []);
-const actionId = (args.widgetAction && args.widgetAction.id) ? parseInt(args.widgetAction.id) : null;
+const rawAction = (args.widgetAction && args.widgetAction.id) ? String(args.widgetAction.id) : null;
+const PAGE_KEY = "pickup-page-v1";
+let page = parseInt(Keychain.contains(PAGE_KEY) ? Keychain.get(PAGE_KEY) : "0") || 0;
+if (rawAction === "page-next") page++;
+if (rawAction === "page-prev") page--;
+if (page < 0) page = 0;
+Keychain.set(PAGE_KEY, String(page));
+const actionId = (rawAction && /^\d+$/.test(rawAction)) ? parseInt(rawAction) : null;
 if (actionId && !pending.includes(actionId)) pending.push(actionId);
 if (items) items = items.filter(it => !pending.includes(it.id));
 // 先把 pending 和乐观消失后的列表落盘：就算进程被系统杀掉，状态也不丢
@@ -83,8 +90,12 @@ grad.locations = [0, 0.55, 1];
 grad.startPoint = new Point(0, 0);
 grad.endPoint = new Point(1, 1);
 w.backgroundGradient = grad;
-const compact = items.length >= 4;
-const maxShow = compact ? 6 : 5;
+const pageSize = 5;
+const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+if (page >= pageCount) { page = pageCount - 1; Keychain.set(PAGE_KEY, String(page)); }
+const pageItems = items.slice(page * pageSize, page * pageSize + pageSize);
+const compact = pageItems.length >= 4;
+const maxShow = pageSize;
 w.setPadding(compact ? 10 : 14, 16, compact ? 10 : 14, 16);
 const head = w.addStack();
 head.layoutHorizontally();
@@ -108,7 +119,7 @@ if (!items.length) {
   t.font = Font.boldSystemFont(16);
   t.textColor = new Color("#9a3412");
 }
-for (const it of items.slice(0, maxShow)) {
+for (const it of pageItems) {
   const card = w.addStack();
   card.layoutHorizontally();
   card.centerAlignContent();
@@ -141,10 +152,17 @@ for (const it of items.slice(0, maxShow)) {
   card.addSpacer();
   w.addSpacer(compact ? 5 : 8);
 }
-if (items.length > maxShow) {
-  const m = w.addText("还有 " + (items.length - maxShow) + " 件，去空间里看");
-  m.font = Font.systemFont(12);
-  m.textColor = new Color("#9a3412");
+if (pageCount > 1) {
+  const nav = w.addStack();
+  nav.layoutHorizontally();
+  nav.centerAlignContent();
+  if (page > 0) nav.addButton("‹ 上一页", { id: "page-prev" });
+  nav.addSpacer();
+  const pi = nav.addText("第 " + (page + 1) + " / " + pageCount + " 页");
+  pi.font = Font.systemFont(12);
+  pi.textColor = new Color("#9a3412");
+  nav.addSpacer();
+  if (page < pageCount - 1) nav.addButton("下一页 ›", { id: "page-next" });
 }
 w.addSpacer();
 // 还有没发出去的 pick 时请求更快刷新重试；否则 60 秒
