@@ -1,6 +1,6 @@
 // 取件小组件（Scriptable）：点圆圈直接消失，网络后台等
 const BASE = "https://你的域名/pickup";
-const TOKEN = "把服务器 token.txt 里的密钥粘贴到这里";
+const TOKEN = "把密钥粘贴到这里";
 async function api(path, body) {
   const r = new Request(BASE + path);
   r.method = "POST";
@@ -83,7 +83,9 @@ grad.locations = [0, 0.55, 1];
 grad.startPoint = new Point(0, 0);
 grad.endPoint = new Point(1, 1);
 w.backgroundGradient = grad;
-w.setPadding(14, 16, 14, 16);
+const compact = items.length >= 4;
+const maxShow = compact ? 6 : 5;
+w.setPadding(compact ? 10 : 14, 16, compact ? 10 : 14, 16);
 const head = w.addStack();
 head.layoutHorizontally();
 head.centerAlignContent();
@@ -96,7 +98,7 @@ bt.font = Font.boldSystemFont(14);
 bt.textColor = Color.white();
 head.addSpacer();
 head.addRefreshButton("↻ 刷新");
-w.addSpacer(12);
+w.addSpacer(compact ? 8 : 12);
 if (!items.length) {
   const card = w.addStack();
   card.backgroundColor = new Color("#ffffff", 0.75);
@@ -106,13 +108,13 @@ if (!items.length) {
   t.font = Font.boldSystemFont(16);
   t.textColor = new Color("#9a3412");
 }
-for (const it of items.slice(0, 5)) {
+for (const it of items.slice(0, maxShow)) {
   const card = w.addStack();
   card.layoutHorizontally();
   card.centerAlignContent();
   card.backgroundColor = new Color("#ffffff", 0.82);
   card.cornerRadius = 16;
-  card.setPadding(10, 12, 10, 12);
+  card.setPadding(compact ? 5 : 10, 12, compact ? 5 : 10, 12);
   card.addToggle("", false, { id: String(it.id) });
   card.addSpacer(10);
   const col = card.addStack();
@@ -121,7 +123,7 @@ for (const it of items.slice(0, 5)) {
   top.layoutHorizontally();
   top.centerAlignContent();
   const c = top.addText(it.code);
-  c.font = Font.boldMonospacedSystemFont(19);
+  c.font = Font.boldMonospacedSystemFont(compact ? 16 : 19);
   c.textColor = new Color("#431407");
   c.lineLimit = 1;
   const d = daysOld(it);
@@ -133,14 +135,14 @@ for (const it of items.slice(0, 5)) {
     warn.lineLimit = 1;
   }
   const s = col.addText(stationOf(it));
-  s.font = Font.systemFont(13);
+  s.font = Font.systemFont(compact ? 11 : 13);
   s.textColor = new Color("#9a3412");
   s.lineLimit = 1;
   card.addSpacer();
-  w.addSpacer(8);
+  w.addSpacer(compact ? 5 : 8);
 }
-if (items.length > 5) {
-  const m = w.addText("还有 " + (items.length - 5) + " 件，去空间里看");
+if (items.length > maxShow) {
+  const m = w.addText("还有 " + (items.length - maxShow) + " 件，去空间里看");
   m.font = Font.systemFont(12);
   m.textColor = new Color("#9a3412");
 }
